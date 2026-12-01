@@ -1,0 +1,10 @@
+// The project site: site/ served as static assets, no script. Build the demo
+// first (`bun run deploy` does both). The custom domain gets its DNS record
+// and certificate from Cloudflare on deploy.
+{
+  "name": "norph",
+  "compatibility_date": "2026-07-20",
+  "assets": { "directory": "./site" },
+  "routes": [{ "pattern": "norph.glpecile.xyz", "custom_domain": true }],
+  "workers_dev": false
+}

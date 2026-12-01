@@ -19,7 +19,8 @@
   "files": ["src", "!src/**/*.test.ts"],
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy": "cd example && bun run export && cd .. && bunx wrangler deploy"
   },
   "peerDependencies": {
     "react": ">=19",

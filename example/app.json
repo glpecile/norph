@@ -3,6 +3,6 @@
     "name": "norph",
     "slug": "norph-example",
     "web": { "output": "single" },
-    "experiments": { "baseUrl": "/norph/demo" }
+    "experiments": { "baseUrl": "/demo" }
   }
 }

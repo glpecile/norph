@@ -1,10 +1,10 @@
-# Builds the demo from example/ and publishes site/ to GitHub Pages on each
-# push to main that changes either.
+# The site moved to https://norph.glpecile.xyz (see wrangler.jsonc). GitHub
+# Pages only redirects the old address, which the 0.1.0 README on npm links.
 name: pages
 on:
   push:
     branches: [main]
-    paths: [site/**, example/**, src/**, .github/workflows/pages.yml]
+    paths: [.github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,15 +20,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-        working-directory: example
-      - run: bun run export
-        working-directory: example
+      - run: |
+          mkdir redirect
+          page='<!doctype html><meta charset="utf-8"><title>norph</title><link rel="canonical" href="https://norph.glpecile.xyz/"><meta http-equiv="refresh" content="0; url=https://norph.glpecile.xyz/"><a href="https://norph.glpecile.xyz/">norph.glpecile.xyz</a>'
+          echo "$page" > redirect/index.html
+          echo "$page" > redirect/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: redirect
       - id: deploy
         uses: actions/deploy-pages@v4
