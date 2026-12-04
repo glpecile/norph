@@ -315,15 +315,19 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
       {motion ? (
         <Sizer width={motion.width} height={motion.height}>
           {label}
-          {motion.glyphs.map((glyph) => (
-            <GlyphView
-              key={glyph.key}
-              glyph={glyph}
-              height={motion.height}
-              className={className}
-              style={style}
-            />
-          ))}
+          {/* Clips the sides only: a line of room above and below keeps
+              stacked accents and emoji that rise past the line box. */}
+          <View style={[styles.clip, { top: -motion.height, bottom: -motion.height }]}>
+            {motion.glyphs.map((glyph) => (
+              <GlyphView
+                key={glyph.key}
+                glyph={glyph}
+                height={motion.height}
+                className={className}
+                style={style}
+              />
+            ))}
+          </View>
         </Sizer>
       ) : label}
       {diff ? (
@@ -376,7 +380,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
 function Sizer({ width, height, children }: { width: SharedValue<number>; height: number; children: ReactNode }) {
   const animated = useAnimatedStyle(() => ({ width: width.value }));
   return (
-    <Animated.View style={[{ height }, animated]}>
+    <Animated.View style={[styles.sizer, { height }, animated]}>
       {children}
     </Animated.View>
   );
@@ -403,7 +407,7 @@ function GlyphView({
   }));
   return (
     // One spare point of width, so rounding never wraps the glyph.
-    <Animated.View aria-hidden style={[styles.glyph, { width: width + 1, height }, rolls && styles.slot, outer]}>
+    <Animated.View aria-hidden style={[styles.glyph, { width: width + 1, height, top: height }, rolls && styles.slot, outer]}>
       <Animated.View style={inner}>
         <Text className={className} style={[style, RESET]}>
           {string}
@@ -439,7 +443,10 @@ const RESET: TextStyle = {
 
 const styles = StyleSheet.create({
   root: { maxWidth: '100%' },
-  glyph: { position: 'absolute', left: 0, top: 0 },
+  // The box never grows past the width the text gets at rest.
+  sizer: { maxWidth: '100%' },
+  clip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
+  glyph: { position: 'absolute', left: 0 },
   // A rolling digit slides a full line, so its slot clips it.
   slot: { overflow: 'hidden' },
   // The whole string once, unseen, while the glyphs move. Screen readers read
