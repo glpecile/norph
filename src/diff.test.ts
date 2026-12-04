@@ -60,8 +60,16 @@ describe('diffSegments', () => {
     }
   });
 
-  test('splits by code point, not UTF-16 unit', () => {
-    expect(segmentText('忍🍿').map((segment) => segment.string)).toEqual(['忍', '🍿']);
+  test('splits by grapheme, so an emoji sequence stays one glyph', () => {
+    expect(segmentText('忍🍿👨‍👩‍👧🇦🇷e\u0301👍🏽').map((segment) => segment.string)).toEqual([
+      '忍',
+      '🍿',
+      '👨‍👩‍👧',
+      '🇦🇷',
+      'e\u0301',
+      '👍🏽',
+    ]);
+    expect(diffSegments(segmentText('a👍🏽'), 'b👍🏽').segments.map((segment) => segment.string)).toEqual(['b', '👍🏽']);
   });
 });
 

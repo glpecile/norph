@@ -1,6 +1,6 @@
 // Ported from torph 0.1.3 (MIT, Lochie Axon): `segmentText`, `diffSegments`
-// and `segmentNumber`, without `cursorIndex`. Newlines are not supported: the
-// component renders one line.
+// and `segmentNumber`, without `cursorIndex`, with the diff fixes of torph
+// 0.2.0. Newlines are not supported: the component renders one line.
 
 export type SegmentKind = 'digit' | 'symbol';
 
@@ -44,6 +44,17 @@ const isDigit = (char: string) => char >= '0' && char <= '9';
 const hasDigit = (text: string) => Array.from(text).some(isDigit);
 const kindOf = (char: string): SegmentKind => (isDigit(char) ? 'digit' : 'symbol');
 const affix = (char: string, list: string) => list.includes(char) || CURRENCY.test(char);
+
+// A base character with its marks, emoji modifiers and tag characters, joined
+// to the next by U+200D, or a flag's two regional indicators. Hermes has no
+// Intl.Segmenter, and one rule keeps web and native cutting text alike.
+// ponytail: approximates extended grapheme clusters; Hangul jamo and some
+// Indic conjuncts split. Use Intl.Segmenter once Hermes ships it.
+const GRAPHEME =
+  /\p{RI}\p{RI}|[^\p{M}\u200d][\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*(?:\u200d[^\p{M}\u200d][\p{M}\p{Emoji_Modifier}]*)*|[\s\S]/gu;
+
+/** The characters a reader sees, so `👨‍👩‍👧` or `e` with a combining accent stays one glyph. */
+export const graphemes = (text: string) => text.match(GRAPHEME) ?? [];
 
 /** The text without digits and digit separators, so `S01E04` and `S01E05` compare equal. */
 const letters = (text: string) =>
@@ -282,7 +293,7 @@ function words(segments: Segment[]): Word[] {
 export function segmentText(text: string): Segment[] {
   const wordMode = /[ \u00A0]/.test(text);
   const ids = idAllocator();
-  const parts = wordMode ? text.split(/[ \u00A0]/) : Array.from(text);
+  const parts = wordMode ? text.split(/[ \u00A0]/) : graphemes(text);
   const segments: Segment[] = [];
   let offset = 0;
   parts.forEach((part, index) => {
@@ -321,9 +332,10 @@ function splitNumbers(segments: Segment[]) {
 
 /** Splits a one-segment word into characters with derived ids, recording the split. */
 function splitWord(word: Word, splits: Map<string, Segment[]>, take: (id: string) => string): Segment[] {
-  if (word.segments.length !== 1 || Array.from(word.word).length <= 1) return word.segments;
+  const chars = graphemes(word.word);
+  if (word.segments.length !== 1 || chars.length <= 1) return word.segments;
   const [segment] = word.segments;
-  const pieces = Array.from(word.word).map((string, index) => ({ id: take(`${segment.id}:${index}`), string }));
+  const pieces = chars.map((string, index) => ({ id: take(`${segment.id}:${index}`), string }));
   splits.set(segment.id, pieces);
   return pieces;
 }
@@ -479,8 +491,8 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
       case 'morph': {
         const from = oldWords[plan.from];
         const pieces = cuts.get(plan.from)!;
-        const chars = Array.from(word);
-        const [a, b] = lcs(Array.from(from.word), chars);
+        const chars = graphemes(word);
+        const [a, b] = lcs(graphemes(from.word), chars);
         const kept = new Map<number, Segment>();
         b.forEach((to, i) => {
           if (pieces[a[i]]) kept.set(to, pieces[a[i]]);
