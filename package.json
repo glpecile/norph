@@ -20,7 +20,8 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "deploy": "cd example && bun run export && cd .. && bunx wrangler deploy"
+    "build:site": "bun build scripts/site-morph.ts --outfile site/morph.js --minify --target browser && cd example && bun run export",
+    "deploy": "bun run build:site && bunx wrangler deploy"
   },
   "peerDependencies": {
     "react": ">=19",

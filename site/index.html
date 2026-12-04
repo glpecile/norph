@@ -62,6 +62,7 @@ img, svg { display: block; max-width: 100%; height: auto; }
 button, a { touch-action: manipulation; }
 button { user-select: none; -webkit-user-select: none; font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .i { inline-size: 1em; block-size: 1em; flex: none; }
 
 main {
@@ -249,34 +250,40 @@ footer a, section a { color: inherit; text-underline-offset: 0.2em; text-decorat
     <h2><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg> Install</h2>
     <p>In an Expo app, <code>expo install</code> picks the Reanimated version that matches your SDK:</p>
     <div class="tabs" role="tablist" aria-label="Package manager">
-      <button class="tab" type="button" role="tab" id="tab-npm" aria-controls="panel-npm" aria-selected="true">npm</button>
-      <button class="tab" type="button" role="tab" id="tab-bun" aria-controls="panel-bun" aria-selected="false" tabindex="-1">bun</button>
-      <button class="tab" type="button" role="tab" id="tab-pnpm" aria-controls="panel-pnpm" aria-selected="false" tabindex="-1">pnpm</button>
+      <button class="tab" type="button" role="tab" id="tab-npm" aria-controls="panel-install" data-template="tpl-npm" aria-selected="true">npm</button>
+      <button class="tab" type="button" role="tab" id="tab-bun" aria-controls="panel-install" data-template="tpl-bun" aria-selected="false" tabindex="-1">bun</button>
+      <button class="tab" type="button" role="tab" id="tab-pnpm" aria-controls="panel-install" data-template="tpl-pnpm" aria-selected="false" tabindex="-1">pnpm</button>
     </div>
-    <div class="code" id="panel-npm" role="tabpanel" aria-labelledby="tab-npm"><pre><code><span class="tk-k">npx</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></code></pre><button class="copy" type="button" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg></button></div>
-    <div class="code" id="panel-bun" role="tabpanel" aria-labelledby="tab-bun" hidden><pre><code><span class="tk-k">bunx</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></code></pre><button class="copy" type="button" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg></button></div>
-    <div class="code" id="panel-pnpm" role="tabpanel" aria-labelledby="tab-pnpm" hidden><pre><code><span class="tk-k">pnpm</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></code></pre><button class="copy" type="button" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg></button></div>
+    <div class="code" id="panel-install" role="tabpanel" aria-labelledby="tab-npm"><pre><code><span class="tk-k">npx</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></code></pre><button class="copy" type="button" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg></button></div>
+    <template id="tpl-npm"><span class="tk-k">npx</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></template>
+    <template id="tpl-bun"><span class="tk-k">bunx</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></template>
+    <template id="tpl-pnpm"><span class="tk-k">pnpm</span> expo install <span class="tk-s">@glpecile/norph</span> <span class="tk-s">react-native-reanimated</span> <span class="tk-s">react-native-worklets</span></template>
     <p>Outside Expo, add the same three packages with your package manager. norph ships TypeScript source for Metro, so it needs no native build of its own.</p>
   </section>
 
   <section>
     <h2><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6.28 5.22a.75.75 0 0 1 0 1.06L2.56 10l3.72 3.72a.75.75 0 0 1-1.06 1.06L.97 10.53a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Zm7.44 0a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L17.44 10l-3.72-3.72a.75.75 0 0 1 0-1.06ZM11.377 2.011a.75.75 0 0 1 .612.867l-2.5 14.5a.75.75 0 0 1-1.478-.255l2.5-14.5a.75.75 0 0 1 .866-.612Z" clip-rule="evenodd"/></svg> Use</h2>
     <div class="tabs" role="tablist" aria-label="Styling">
-      <button class="tab" type="button" role="tab" id="tab-style" aria-controls="panel-style" aria-selected="true">style</button>
-      <button class="tab" type="button" role="tab" id="tab-class" aria-controls="panel-class" aria-selected="false" tabindex="-1">className</button>
+      <button class="tab" type="button" role="tab" id="tab-style" aria-controls="panel-use" data-template="tpl-style" aria-selected="true">style</button>
+      <button class="tab" type="button" role="tab" id="tab-class" aria-controls="panel-use" data-template="tpl-class" aria-selected="false" tabindex="-1">className</button>
     </div>
-    <div class="code" id="panel-style" role="tabpanel" aria-labelledby="tab-style"><pre><code><span class="tk-k">import</span> { MorphText } <span class="tk-k">from</span> <span class="tk-s">'@glpecile/norph'</span>;
+    <div class="code" id="panel-use" role="tabpanel" aria-labelledby="tab-style"><pre><code><span class="tk-k">import</span> { MorphText } <span class="tk-k">from</span> <span class="tk-s">'@glpecile/norph'</span>;
 
 &lt;<span class="tk-t">MorphText</span> <span class="tk-a">style</span>={{ fontSize: <span class="tk-n">24</span>, alignSelf: <span class="tk-s">'flex-start'</span> }}&gt;
   {count}
 &lt;/<span class="tk-t">MorphText</span>&gt;</code></pre><button class="copy" type="button" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg></button></div>
-    <div class="code" id="panel-class" role="tabpanel" aria-labelledby="tab-class" hidden><pre><code><span class="tk-k">import</span> { MorphText } <span class="tk-k">from</span> <span class="tk-s">'@glpecile/norph'</span>;
+    <template id="tpl-style"><span class="tk-k">import</span> { MorphText } <span class="tk-k">from</span> <span class="tk-s">'@glpecile/norph'</span>;
+
+&lt;<span class="tk-t">MorphText</span> <span class="tk-a">style</span>={{ fontSize: <span class="tk-n">24</span>, alignSelf: <span class="tk-s">'flex-start'</span> }}&gt;
+  {count}
+&lt;/<span class="tk-t">MorphText</span>&gt;</template>
+    <template id="tpl-class"><span class="tk-k">import</span> { MorphText } <span class="tk-k">from</span> <span class="tk-s">'@glpecile/norph'</span>;
 
 <span class="tk-c">// With Uniwind. Text classes style each
 // glyph, layout classes the outer box.</span>
 &lt;<span class="tk-t">MorphText</span> <span class="tk-a">className</span>=<span class="tk-s">"text-2xl font-semibold text-violet-600 self-start"</span>&gt;
   {count}
-&lt;/<span class="tk-t">MorphText</span>&gt;</code></pre><button class="copy" type="button" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg></button></div>
+&lt;/<span class="tk-t">MorphText</span>&gt;</template>
     <dl class="keys">
       <dt>children</dt><dd>The text, a string or a number. A change morphs in place.</dd>
       <dt>style</dt><dd>Text styles reach every glyph. Margins and alignment reach the outer box.</dd>
@@ -306,38 +313,18 @@ footer a, section a { color: inherit; text-underline-offset: 0.2em; text-decorat
 <script>
 const COPY = '<svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M11.986 3H12a2 2 0 0 1 2 2v6a2 2 0 0 1-1.5 1.937v-2.523a2.5 2.5 0 0 0-.732-1.768L8.354 5.232A2.5 2.5 0 0 0 6.586 4.5H4.063A2 2 0 0 1 6 3h.014A2.25 2.25 0 0 1 8.25 1h1.5a2.25 2.25 0 0 1 2.236 2M10.5 4v-.75a.75.75 0 0 0-.75-.75h-1.5a.75.75 0 0 0-.75.75V4z" clip-rule="evenodd"/><path fill="currentColor" d="M3 6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.586a1 1 0 0 0-.293-.707L7.293 6.293A1 1 0 0 0 6.586 6z"/></svg>';
 const CHECK = '<svg xmlns="http://www.w3.org/2000/svg" class="i" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353l4.493-6.74a.75.75 0 0 1 1.04-.207" clip-rule="evenodd"/></svg>';
-// Each tablist switches its own panels; arrow keys move between its tabs.
-for (const list of document.querySelectorAll('[role="tablist"]')) {
-  const tabs = [...list.querySelectorAll('[role="tab"]')];
-  const select = (tab) => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-    }
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t));
-    t.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      select(next);
-      next.focus();
-    });
-  });
-}
 
 document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(b.previousElementSibling.textContent);
+    await navigator.clipboard.writeText(b.parentElement.dataset.copyText ?? b.previousElementSibling.textContent);
   } catch {
-    return; // no clipboard access: the text stays selectable
+    return;
   }
   b.innerHTML = CHECK;
   b.setAttribute('aria-label', 'Copied');
   setTimeout(() => { b.innerHTML = COPY; b.setAttribute('aria-label', 'Copy'); }, 1500);
 }));
 </script>
+<script type="module" src="morph.js"></script>
 </body>
 </html>

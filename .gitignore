@@ -1,4 +1,5 @@
 node_modules/
 site/demo/
+site/morph.js
 .expo/
 example/.expo/
