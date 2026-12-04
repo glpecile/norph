@@ -181,7 +181,6 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
         glyph.rollOpacity.set(fade(0, 0.45));
       } else {
         glyph.x.set(glide(move.x));
-        glyph.scale.set(glide(0.95));
         glyph.opacity.set(fade(0, 0.25));
       }
       glyphs.push(glyph);
@@ -216,9 +215,8 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
         glyph.rollOpacity.set(fade(1, 0.25));
         glyphs.push(glyph);
       } else {
-        const glyph = newGlyph(segment, box.width, move.x, { scale: 0.95, opacity: 0 });
+        const glyph = newGlyph(segment, box.width, move.x, { opacity: 0 });
         glyph.x.set(glide(box.x));
-        glyph.scale.set(glide(1));
         glyph.opacity.set(fade(1, 0.5, 0.25));
         glyphs.push(glyph);
       }
