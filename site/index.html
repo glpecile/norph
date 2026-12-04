@@ -14,22 +14,31 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(oklch(1 0 none), oklch(0.16 0 none));
-  --fg: light-dark(oklch(0.2 0 none), oklch(0.96 0 none));
-  --muted: light-dark(oklch(0.48 0 none), oklch(0.7 0 none));
-  --line: light-dark(oklch(0.92 0 none), oklch(0.27 0 none));
-  --soft: light-dark(oklch(0.97 0 none), oklch(0.2 0 none));
+  /* torph's site: true black, grey body text, white headings, one yellow. */
+  --bg: light-dark(#fff, #000);
+  --fg: light-dark(#0a0a0a, #fff);
+  --muted: light-dark(#5c5c5c, #a8a8a8);
+  --line: light-dark(#ebebeb, #1c1c1c);
+  --soft: light-dark(#f5f5f5, #131313);
+  /* Fills over the page, as torph's translucent surfaces. */
+  --fill: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.04));
+  --fill-strong: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.08));
+  --primary: #ffce44;
+  --on-primary: #000;
   /* One hue per role, the same L in each theme and the same share of each hue's chroma ceiling. */
   --violet: light-dark(oklch(0.52 0.236 300), oklch(0.8 0.083 300));
   --green: light-dark(oklch(0.52 0.122 150), oklch(0.8 0.154 150));
   --amber: light-dark(oklch(0.52 0.096 70), oklch(0.8 0.114 70));
   --blue: light-dark(oklch(0.52 0.146 255), oklch(0.8 0.072 255));
   --pink: light-dark(oklch(0.52 0.185 350), oklch(0.8 0.096 350));
-  --accent: var(--violet);
-  --on-accent: light-dark(oklch(1 0 none), oklch(0.16 0 none));
+  /* The yellow as ink: on white it needs a darker amber to hold 4.5:1. */
+  --accent: light-dark(#8a6100, var(--primary));
   --ring: var(--accent);
+  --radius: 0.75rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --mono: ui-monospace, "Geist Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rounded: "SF Pro Rounded", ui-rounded, "SN Pro", "Nunito", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Geist Mono", Menlo, Consolas, monospace;
   --text-h1: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
   scrollbar-gutter: stable;
   text-wrap: pretty;
@@ -45,8 +54,11 @@ body {
   min-height: 100svh;
   background: var(--bg);
   color: var(--fg);
-  font: 400 1rem/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 400 0.9375rem/1.6 var(--sans);
+  letter-spacing: -0.006em;
 }
+
+::selection { background: color-mix(in oklch, var(--primary) 40%, transparent); }
 
 h1, h2 { text-wrap: balance; }
 img, svg { display: block; max-width: 100%; height: auto; }
@@ -73,8 +85,8 @@ main > .breakout { grid-column: breakout; }
 
 .hero { display: grid; justify-items: start; gap: 1rem; margin-block-end: 2.5rem; }
 .hero img { inline-size: 48px; flex: none; }
-h1 { font-size: var(--text-h1); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
-.hero p { margin: 0; color: var(--muted); font-size: 1.0625rem; max-inline-size: 32rem; }
+h1 { font: 600 var(--text-h1)/1.1 var(--rounded); letter-spacing: -0.02em; margin: 0; }
+.hero p { margin: 0; color: var(--muted); font-size: 1rem; max-inline-size: 32rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 0.5rem; }
 
 .button {
@@ -82,21 +94,20 @@ h1 { font-size: var(--text-h1); font-weight: 600; letter-spacing: -0.02em; line-
   align-items: center;
   gap: 0.5rem;
   block-size: 2.5rem;
-  padding-inline: 1rem;
-  border-radius: 0.625rem;
-  border: 1px solid var(--line);
-  background: var(--bg);
+  padding-inline: 1.125rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
   color: var(--fg);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font: 500 1rem/1 var(--rounded);
   text-decoration: none;
   cursor: pointer;
 }
-.button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.button:active { transform: scale(0.97); }
+.button.primary { background: var(--primary); color: var(--on-primary); }
+.button:active { transform: scale(0.96); }
 @media (hover: hover) and (pointer: fine) {
-  .button:hover { background: var(--soft); }
-  .button.primary:hover { background: color-mix(in oklch, var(--accent), var(--bg) 15%); }
+  .button:hover { background: var(--fill-strong); }
+  .button.primary:hover { background: color-mix(in oklch, var(--primary), var(--fg) 8%); }
 }
 
 /* The demo is the real component, exported from example/ with react-native-web. */
@@ -104,15 +115,16 @@ h1 { font-size: var(--text-h1); font-weight: 600; letter-spacing: -0.02em; line-
   display: block;
   inline-size: 100%;
   block-size: 22rem;
-  border: 1px solid var(--line);
-  border-radius: 0.875rem;
-  background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklch, var(--accent) 14%, transparent), transparent 70%), var(--soft);
+  border: 0;
+  border-radius: 1.25rem;
+  corner-shape: superellipse(1.25);
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 70%), var(--soft);
   color-scheme: light dark;
 }
 .hint { color: var(--muted); font-size: 0.875rem; margin: 0.75rem 0 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .button, .copy { transition: transform 160ms var(--ease-out); }
+  .button, .copy, .tab { transition: transform 100ms ease, background-color 100ms ease, color 100ms ease; }
   /* The page enters once: each block rises out of a blur, 60 ms after the one before. */
   .enter { animation: enter 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
 }
@@ -123,7 +135,7 @@ h1 { font-size: var(--text-h1); font-weight: 600; letter-spacing: -0.02em; line-
 @keyframes fade { from { opacity: 0; } }
 
 section { margin-block-start: 3.5rem; }
-h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 600; margin: 0 0 0.75rem; }
+h2 { display: flex; align-items: center; gap: 0.5rem; font: 500 1rem/1.5 var(--rounded); margin: 0 0 0.75rem; }
 h2 .i { color: var(--accent); }
 section > p, section li { color: var(--muted); }
 section > p { margin: 0 0 0.75rem; }
@@ -136,8 +148,8 @@ section code { font: 0.875em var(--mono); color: var(--fg); }
   gap: 0.5rem;
   padding-inline-end: 0.5rem;
   margin: 0 0 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius);
+  corner-shape: superellipse(1.25);
   background: var(--soft);
 }
 .code[hidden] { display: none; }
@@ -146,7 +158,7 @@ section code { font: 0.875em var(--mono); color: var(--fg); }
   margin: 0;
   padding: 0.875rem 1rem;
   overflow-x: auto;
-  font: 400 0.875rem/1.6 var(--mono);
+  font: 400 0.8125rem/1.6 var(--mono);
 }
 .code pre code { font: inherit; }
 .copy {
@@ -163,8 +175,8 @@ section code { font: 0.875em var(--mono); color: var(--fg); }
   font-size: 1rem;
   cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) { .copy:hover { background: var(--bg); border-color: var(--line); color: var(--fg); } }
-.copy:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .copy:hover { background: var(--fill-strong); color: var(--fg); } }
+.copy:active { transform: scale(0.96); }
 
 .keys { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 0; }
 .keys dt { font: 0.875rem var(--mono); }
@@ -192,7 +204,7 @@ section code { font: 0.875em var(--mono); color: var(--fg); }
 .tk-c { color: var(--muted); font-style: italic; }
 
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
-.feature { border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.875rem 1rem; }
+.feature { background: var(--fill); border-radius: var(--radius); corner-shape: superellipse(1.25); padding: 0.875rem 1rem; }
 .feature .badge {
   display: grid;
   place-items: center;
@@ -200,14 +212,18 @@ section code { font: 0.875em var(--mono); color: var(--fg); }
   block-size: 2rem;
   margin-block-end: 0.625rem;
   border-radius: 0.5rem;
-  color: var(--tone);
-  background: color-mix(in oklch, var(--tone) 14%, transparent);
+  corner-shape: superellipse(1.25);
+  color: var(--accent);
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
 }
 .feature strong { display: block; color: var(--fg); font-weight: 600; }
 .feature span { color: var(--muted); font-size: 0.875rem; }
 
 footer { margin-block-start: 4rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
-footer a, section a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: var(--accent); }
+footer a, section a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: color-mix(in oklch, currentColor 40%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  footer a:hover, section a:hover { color: var(--accent); text-decoration-color: currentColor; }
+}
 </style>
 </head>
 <body>
@@ -270,12 +286,12 @@ footer a, section a { color: inherit; text-underline-offset: 0.2em; text-decorat
   <section>
     <h2><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M15.98 1.804a1 1 0 0 0-1.96 0l-.24 1.192a1 1 0 0 1-.784.785l-1.192.238a1 1 0 0 0 0 1.962l1.192.238a1 1 0 0 1 .785.785l.238 1.192a1 1 0 0 0 1.962 0l.238-1.192a1 1 0 0 1 .785-.785l1.192-.238a1 1 0 0 0 0-1.962l-1.192-.238a1 1 0 0 1-.785-.785l-.238-1.192ZM6.949 5.684a1 1 0 0 0-1.898 0l-.683 2.051a1 1 0 0 1-.633.633l-2.051.683a1 1 0 0 0 0 1.898l2.051.684a1 1 0 0 1 .633.632l.683 2.051a1 1 0 0 0 1.898 0l.683-2.051a1 1 0 0 1 .633-.633l2.051-.683a1 1 0 0 0 0-1.898l-2.051-.683a1 1 0 0 1-.633-.633L6.95 5.684ZM13.949 13.684a1 1 0 0 0-1.898 0l-.184.551a1 1 0 0 1-.632.633l-.551.183a1 1 0 0 0 0 1.898l.551.183a1 1 0 0 1 .633.633l.183.551a1 1 0 0 0 1.898 0l.184-.551a1 1 0 0 1 .632-.633l.551-.183a1 1 0 0 0 0-1.898l-.551-.184a1 1 0 0 1-.633-.632l-.183-.551Z"/></svg> Behavior</h2>
     <ul class="features">
-      <li class="feature" style="--tone: var(--violet)"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M13.2 2.24a.75.75 0 0 0 .04 1.06l2.1 1.95H6.75a.75.75 0 0 0 0 1.5h8.59l-2.1 1.95a.75.75 0 1 0 1.02 1.1l3.5-3.25a.75.75 0 0 0 0-1.1l-3.5-3.25a.75.75 0 0 0-1.06.04Zm-6.4 8a.75.75 0 0 0-1.06-.04l-3.5 3.25a.75.75 0 0 0 0 1.1l3.5 3.25a.75.75 0 1 0 1.02-1.1l-2.1-1.95h8.59a.75.75 0 0 0 0-1.5H4.66l2.1-1.95a.75.75 0 0 0 .04-1.06Z" clip-rule="evenodd"/></svg></span><strong>Shared letters slide</strong><span>The old and new text keep what they share. New letters fade in and dropped ones fade out.</span></li>
-      <li class="feature" style="--tone: var(--green)"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.493 2.852a.75.75 0 0 0-1.486-.204L7.545 6H4.198a.75.75 0 0 0 0 1.5h3.14l-.69 5H3.302a.75.75 0 0 0 0 1.5h3.14l-.435 3.148a.75.75 0 0 0 1.486.204L7.955 14h2.986l-.434 3.148a.75.75 0 0 0 1.486.204L12.456 14h3.346a.75.75 0 0 0 0-1.5h-3.14l.69-5h3.346a.75.75 0 0 0 0-1.5h-3.14l.435-3.148a.75.75 0 0 0-1.486-.204L12.045 6H9.059l.434-3.148ZM8.852 7.5l-.69 5h2.986l.69-5H8.852Z" clip-rule="evenodd"/></svg></span><strong>Digits roll by place value</strong><span>99 to 100 rolls every digit, and 1.5 to 12.5 keeps the decimal point.</span></li>
-      <li class="feature" style="--tone: var(--amber)"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M11.983 1.907a.75.75 0 0 0-1.292-.657l-8.5 9.5A.75.75 0 0 0 2.75 12h6.572l-1.305 6.093a.75.75 0 0 0 1.292.657l8.5-9.5A.75.75 0 0 0 17.25 8h-6.572l1.305-6.093Z"/></svg></span><strong>Plain text at rest</strong><span>The first render does not animate. Between morphs the text is one plain Text.</span></li>
-      <li class="feature" style="--tone: var(--blue)"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M8 16.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"/><path fill-rule="evenodd" d="M4 4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V4Zm4-1.5v.75c0 .414.336.75.75.75h2.5a.75.75 0 0 0 .75-.75V2.5h1A1.5 1.5 0 0 1 14.5 4v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 16V4A1.5 1.5 0 0 1 7 2.5h1Z" clip-rule="evenodd"/></svg></span><strong>iOS, Android, and web</strong><span>One Reanimated component, on the web through react-native-web.</span></li>
-      <li class="feature" style="--tone: var(--pink)"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm5-2.25A.75.75 0 0 1 7.75 7h.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-.5a.75.75 0 0 1-.75-.75v-4.5Zm4 0a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-.5a.75.75 0 0 1-.75-.75v-4.5Z" clip-rule="evenodd"/></svg></span><strong>Reduced motion</strong><span>The text swaps with no animation when the system asks for less motion.</span></li>
-      <li class="feature" style="--tone: var(--violet)"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M10.5 3.75a.75.75 0 0 0-1.264-.546L5.203 7H2.667a.75.75 0 0 0-.7.48A6.985 6.985 0 0 0 1.5 10c0 .887.165 1.737.468 2.52.111.29.39.48.7.48h2.535l4.033 3.796a.75.75 0 0 0 1.264-.546V3.75ZM16.45 5.05a.75.75 0 0 0-1.06 1.061 5.5 5.5 0 0 1 0 7.778.75.75 0 0 0 1.06 1.06 7 7 0 0 0 0-9.899Z"/><path d="M14.329 7.172a.75.75 0 0 0-1.061 1.06 2.5 2.5 0 0 1 0 3.536.75.75 0 0 0 1.06 1.06 4 4 0 0 0 0-5.656Z"/></svg></span><strong>Screen readers</strong><span>They read the whole string once, never one glyph at a time.</span></li>
+      <li class="feature"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M13.2 2.24a.75.75 0 0 0 .04 1.06l2.1 1.95H6.75a.75.75 0 0 0 0 1.5h8.59l-2.1 1.95a.75.75 0 1 0 1.02 1.1l3.5-3.25a.75.75 0 0 0 0-1.1l-3.5-3.25a.75.75 0 0 0-1.06.04Zm-6.4 8a.75.75 0 0 0-1.06-.04l-3.5 3.25a.75.75 0 0 0 0 1.1l3.5 3.25a.75.75 0 1 0 1.02-1.1l-2.1-1.95h8.59a.75.75 0 0 0 0-1.5H4.66l2.1-1.95a.75.75 0 0 0 .04-1.06Z" clip-rule="evenodd"/></svg></span><strong>Shared letters slide</strong><span>The old and new text keep what they share. New letters fade in and dropped ones fade out.</span></li>
+      <li class="feature"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.493 2.852a.75.75 0 0 0-1.486-.204L7.545 6H4.198a.75.75 0 0 0 0 1.5h3.14l-.69 5H3.302a.75.75 0 0 0 0 1.5h3.14l-.435 3.148a.75.75 0 0 0 1.486.204L7.955 14h2.986l-.434 3.148a.75.75 0 0 0 1.486.204L12.456 14h3.346a.75.75 0 0 0 0-1.5h-3.14l.69-5h3.346a.75.75 0 0 0 0-1.5h-3.14l.435-3.148a.75.75 0 0 0-1.486-.204L12.045 6H9.059l.434-3.148ZM8.852 7.5l-.69 5h2.986l.69-5H8.852Z" clip-rule="evenodd"/></svg></span><strong>Digits roll by place value</strong><span>99 to 100 rolls every digit, and 1.5 to 12.5 keeps the decimal point.</span></li>
+      <li class="feature"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M11.983 1.907a.75.75 0 0 0-1.292-.657l-8.5 9.5A.75.75 0 0 0 2.75 12h6.572l-1.305 6.093a.75.75 0 0 0 1.292.657l8.5-9.5A.75.75 0 0 0 17.25 8h-6.572l1.305-6.093Z"/></svg></span><strong>Plain text at rest</strong><span>Between morphs the text is one plain Text. Glyphs land where it sits, kerning included, so nothing jumps.</span></li>
+      <li class="feature"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M8 16.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"/><path fill-rule="evenodd" d="M4 4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V4Zm4-1.5v.75c0 .414.336.75.75.75h2.5a.75.75 0 0 0 .75-.75V2.5h1A1.5 1.5 0 0 1 14.5 4v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 16V4A1.5 1.5 0 0 1 7 2.5h1Z" clip-rule="evenodd"/></svg></span><strong>iOS, Android, and web</strong><span>One Reanimated component, on the web through react-native-web.</span></li>
+      <li class="feature"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm5-2.25A.75.75 0 0 1 7.75 7h.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-.5a.75.75 0 0 1-.75-.75v-4.5Zm4 0a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-.5a.75.75 0 0 1-.75-.75v-4.5Z" clip-rule="evenodd"/></svg></span><strong>Reduced motion</strong><span>The text swaps with no animation when the system asks for less motion.</span></li>
+      <li class="feature"><span class="badge"><svg class="i" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M10.5 3.75a.75.75 0 0 0-1.264-.546L5.203 7H2.667a.75.75 0 0 0-.7.48A6.985 6.985 0 0 0 1.5 10c0 .887.165 1.737.468 2.52.111.29.39.48.7.48h2.535l4.033 3.796a.75.75 0 0 0 1.264-.546V3.75ZM16.45 5.05a.75.75 0 0 0-1.06 1.061 5.5 5.5 0 0 1 0 7.778.75.75 0 0 0 1.06 1.06 7 7 0 0 0 0-9.899Z"/><path d="M14.329 7.172a.75.75 0 0 0-1.061 1.06 2.5 2.5 0 0 1 0 3.536.75.75 0 0 0 1.06 1.06 4 4 0 0 0 0-5.656Z"/></svg></span><strong>Screen readers</strong><span>They read the whole string once, never one glyph at a time.</span></li>
     </ul>
     <p class="hint">One line: the text never wraps. Text too long for its box ends in an ellipsis.</p>
   </section>

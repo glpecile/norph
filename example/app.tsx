@@ -45,10 +45,12 @@ const MAX_LENGTH = 24;
 
 export default function App() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  // The site's neutrals. Chips and buttons sit on a translucent fill, as on
+  // torph's site; the field keeps a border, since it has no other edge.
   const colors =
     scheme === 'dark'
-      ? { fg: '#f3f3f3', muted: '#a3a3a3', line: '#2e2e2e' }
-      : { fg: '#1c1c1c', muted: '#6b6b6b', line: '#e6e6e6' };
+      ? { fg: '#ffffff', muted: '#a8a8a8', line: '#2e2e2e', fill: 'rgba(255,255,255,0.06)' }
+      : { fg: '#0a0a0a', muted: '#5c5c5c', line: '#e0e0e0', fill: 'rgba(0,0,0,0.05)' };
   const { width } = useWindowDimensions();
   // The longest text fits on one line: about 0.55 em per glyph at this weight.
   const fontSize = Math.min(48, Math.floor((width - 32) / (MAX_LENGTH * 0.55)));
@@ -96,7 +98,7 @@ export default function App() {
               onPress={() => press(index)}
               style={({ pressed }) => [
                 styles.chip,
-                { borderColor: active ? hue : colors.line },
+                { borderColor: active ? hue : 'transparent', backgroundColor: colors.fill },
                 pressed && styles.pressed,
               ]}
             >
@@ -138,7 +140,7 @@ function Control({
 }: {
   label: string;
   accessibilityLabel?: string;
-  color: { fg: string; line: string };
+  color: { fg: string; fill: string };
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -150,7 +152,7 @@ function Control({
       onPress={onPress}
       style={({ pressed }) => [
         styles.control,
-        { borderColor: color.line },
+        { backgroundColor: color.fill },
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
@@ -176,7 +178,7 @@ const styles = StyleSheet.create({
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
   chipText: { fontSize: 13 },
-  pressed: { transform: [{ scale: 0.97 }] },
+  pressed: { transform: [{ scale: 0.96 }] },
   controls: { flexDirection: 'row', gap: 8 },
   hidden: { opacity: 0, pointerEvents: 'none' },
   control: {
@@ -184,8 +186,7 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 999,
     paddingHorizontal: 12,
   },
   controlText: { fontSize: 16 },
