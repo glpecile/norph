@@ -29,9 +29,14 @@ import { MorphText } from '@glpecile/norph';
 ## Behavior
 
 - Words and characters that the old and new text share slide to their new
-  places. New ones enter, dropped ones exit, and the box animates its width.
+  places. New ones fade in, dropped ones fade out, and the box animates its
+  width. As in torph 0.2.0, text does not scale; a long run that is replaced
+  as a whole still shrinks and grows as one block.
+- Glyphs move to the places the plain text has, kerning included, so the text
+  does not jump when the morph ends. Emoji sequences and flags stay one glyph.
 - Numbers match digits by place value and align on the decimal point. A
-  changed digit rolls in a clipped slot. Other characters crossfade.
+  changed digit rolls in a clipped slot. Other characters crossfade. A
+  no-break space separates words, so `1.156,11 €` keeps its digits.
 - The first render does not animate. At rest, and with reduced motion or
   `numberOfLines`, it renders one plain `Text`.
 - Screen readers read the whole string once.
@@ -52,7 +57,8 @@ import { MorphText } from '@glpecile/norph';
   an ellipsis. Newlines are not supported.
 - While it morphs, the text sits at the start edge. Shrink-wrap it
   (`alignSelf`) when alignment matters.
-- One node per glyph loses kerning pairs during a morph.
+- Glyphs keep the font's kerning while they move, but a ligature such as `fi`
+  shows as separate letters until the morph ends.
 - Unlike torph, the digit slot has a hard edge (no gradient mask) and a morph
   that is interrupted does not carry its velocity over.
 
