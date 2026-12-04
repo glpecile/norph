@@ -45,16 +45,13 @@ const hasDigit = (text: string) => Array.from(text).some(isDigit);
 const kindOf = (char: string): SegmentKind => (isDigit(char) ? 'digit' : 'symbol');
 const affix = (char: string, list: string) => list.includes(char) || CURRENCY.test(char);
 
-// A base character with its marks, emoji modifiers and tag characters, joined
-// to the next by U+200D, or a flag's two regional indicators. Hermes has no
-// Intl.Segmenter, and one rule keeps web and native cutting text alike.
 // ponytail: approximates extended grapheme clusters; Hangul jamo and some
 // Indic conjuncts split. Use Intl.Segmenter once Hermes ships it.
 const GRAPHEME =
   /\p{RI}\p{RI}|[^\p{M}\u200d][\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*(?:\u200d[^\p{M}\u200d][\p{M}\p{Emoji_Modifier}]*)*|[\s\S]/gu;
 
 /** The characters a reader sees, so `👨‍👩‍👧` or `e` with a combining accent stays one glyph. */
-export const graphemes = (text: string) => text.match(GRAPHEME) ?? [];
+const graphemes = (text: string) => text.match(GRAPHEME) ?? [];
 
 /** The text without digits and digit separators, so `S01E04` and `S01E05` compare equal. */
 const letters = (text: string) =>
@@ -62,10 +59,7 @@ const letters = (text: string) =>
     .filter((char) => !isDigit(char) && !SEPARATORS.includes(char))
     .join('');
 
-/**
- * Index pairs of a longest common subsequence, in order. A shared prefix and
- * suffix match outright, so the table only covers the middle that changed.
- */
+/** Index pairs of a longest common subsequence, in order. */
 export function lcs<T>(a: T[], b: T[]): [number[], number[]] {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
@@ -83,7 +77,6 @@ export function lcs<T>(a: T[], b: T[]): [number[], number[]] {
   }
   const rows = aEnd - start;
   const columns = bEnd - start + 1;
-  // suffix[i * columns + j]: LCS length of the middle of `a` from i and of `b` from j.
   const suffix = new Uint32Array((rows + 1) * columns);
   for (let i = rows - 1; i >= 0; i--) {
     for (let j = columns - 2; j >= 0; j--) {
@@ -144,15 +137,13 @@ function idAllocator() {
   return {
     reserve: (id: string) => void used.add(id),
     has: (id: string) => used.has(id),
-    /** `held`: ids to stay off without claiming them. */
-    take(id: string, held?: ReadonlySet<string>) {
-      const free = (candidate: string) => !used.has(candidate) && !held?.has(candidate);
-      if (free(id)) {
+    take(id: string) {
+      if (!used.has(id)) {
         used.add(id);
         return id;
       }
       let n = 1;
-      while (!free(`${id}~${n}`)) n++;
+      while (used.has(`${id}~${n}`)) n++;
       used.add(`${id}~${n}`);
       return `${id}~${n}`;
     },
@@ -298,7 +289,7 @@ export function segmentText(text: string): Segment[] {
   let offset = 0;
   parts.forEach((part, index) => {
     if (wordMode && index > 0) {
-      segments.push({ id: ids.take(`space-${offset}`), string: NBSP });
+      segments.push({ id: ids.take(`\0s-${offset}`), string: NBSP });
       offset += 1;
     }
     if (part.length > 0) {
@@ -359,10 +350,6 @@ function rankBefore(length: number, matched: Set<number>) {
   return ranks;
 }
 
-type WordPlan =
-  | { mode: 'fresh' }
-  | { mode: 'reuse' | 'number' | 'morph'; from: number };
-
 /**
  * Re-segments `text` against the segments on screen. Words pair up by LCS,
  * then by exact match, then by similarity at the same position. A kept word
@@ -374,7 +361,6 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
   const oldWords = words(previous);
   const key = (word: string) => (isNumericWord(word) ? NUMBER_KEY : word);
   const anyDigits = hasDigit(text) || oldWords.some((word) => hasDigit(word.word));
-  // A no-break space separates words too: Intl.NumberFormat puts one before `€` and `%`.
   if (oldWords.length <= 1 && !/[ \u00A0]/.test(text) && !anyDigits) {
     return { segments: segmentText(text), splits: new Map() };
   }
@@ -436,76 +422,48 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
     }
   }
 
-  const plans = newWords.map((word, n): WordPlan => {
-    const kept = exact.get(n);
-    const from = kept ?? fuzzy.get(n);
-    if (from === undefined) return { mode: 'fresh' };
-    if (isNumericWord(word)) return { mode: 'number', from };
-    return { mode: kept !== undefined ? 'reuse' : 'morph', from };
-  });
-
   const ids = idAllocator();
-  for (const plan of plans) {
-    if (plan.mode === 'fresh') continue;
-    const word = oldWords[plan.from];
-    // About to be cut into letters, which take their ids as they're cut.
-    if (plan.mode !== 'reuse' && word.segments.length === 1) continue;
-    for (const segment of word.segments) ids.reserve(segment.id);
+  for (const segment of previous) {
+    if (segment.string !== NBSP) ids.reserve(segment.id);
   }
 
   const splits = new Map<string, Segment[]>();
-  // Letters from an earlier cut of a word can outlive it, so a new cut of the
-  // same word stays off their ids.
-  const held = new Set(previous.map((segment) => segment.id));
-  const cuts = new Map<number, Segment[]>();
-  for (const plan of plans) {
-    if (plan.mode === 'number' || plan.mode === 'morph') {
-      cuts.set(plan.from, splitWord(oldWords[plan.from], splits, (id) => ids.take(id, held)));
-    }
-  }
-
   const segments: Segment[] = [];
   const decimal = decimalSeparator(locale);
   let offset = 0;
   const pushSpaces = (count: number) => {
     for (let i = 0; i < count; i++) {
-      segments.push({ id: ids.take(`space-${offset}`), string: NBSP });
+      segments.push({ id: ids.take(`\0s-${offset}`), string: NBSP });
       offset++;
     }
   };
   newWords.forEach((word, n) => {
     pushSpaces(gaps[n]);
-    const plan = plans[n];
-    switch (plan.mode) {
-      case 'reuse':
-        segments.push(...oldWords[plan.from].segments);
-        break;
-      case 'number': {
-        const pieces = cuts.get(plan.from)!.map((segment) => ({
-          ...segment,
-          kind: segment.kind ?? kindOf(segment.string),
-        }));
-        segments.push(...segmentNumber(word, pieces, decimal));
-        break;
-      }
-      case 'morph': {
-        const from = oldWords[plan.from];
-        const pieces = cuts.get(plan.from)!;
-        const chars = graphemes(word);
-        const [a, b] = lcs(graphemes(from.word), chars);
-        const kept = new Map<number, Segment>();
-        b.forEach((to, i) => {
-          if (pieces[a[i]]) kept.set(to, pieces[a[i]]);
-        });
-        chars.forEach((string, i) => {
-          segments.push({ id: kept.get(i)?.id ?? ids.take(`${word}~${i}`), string });
-        });
-        break;
-      }
-      case 'fresh':
-        if (isNumericWord(word)) segments.push(...segmentNumber(word));
-        else segments.push({ id: ids.take(word), string: word });
-        break;
+    const kept = exact.get(n);
+    const from = kept ?? fuzzy.get(n);
+    if (from === undefined) {
+      if (isNumericWord(word)) segments.push(...segmentNumber(word));
+      else segments.push({ id: ids.take(word), string: word });
+    } else if (isNumericWord(word)) {
+      const pieces = splitWord(oldWords[from], splits, ids.take).map((segment) => ({
+        ...segment,
+        kind: segment.kind ?? kindOf(segment.string),
+      }));
+      segments.push(...segmentNumber(word, pieces, decimal));
+    } else if (kept !== undefined) {
+      segments.push(...oldWords[from].segments);
+    } else {
+      const pieces = splitWord(oldWords[from], splits, ids.take);
+      const chars = graphemes(word);
+      const [a, b] = lcs(
+        pieces.map((piece) => piece.string),
+        chars,
+      );
+      const matched = new Map<number, Segment>();
+      b.forEach((to, i) => matched.set(to, pieces[a[i]]));
+      chars.forEach((string, i) => {
+        segments.push({ id: matched.get(i)?.id ?? ids.take(`${word}~${i}`), string });
+      });
     }
     offset += word.length;
   });

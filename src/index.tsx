@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type LayoutRectangle,
   type StyleProp,
@@ -52,7 +52,7 @@ export interface MorphTextProps {
 // torph's defaults.
 const DURATION = 400;
 const EASE = Easing.bezier(0.19, 1, 0.22, 1);
-const EMPTY: Segment = { id: 'empty', string: '​' };
+const EMPTY: Segment = { id: '\0empty', string: '​' };
 
 const glide = (to: number) => withTiming(to, { duration: DURATION, easing: EASE });
 /** A linear fade over `share` of the duration, after `delay` of it. */
@@ -88,16 +88,15 @@ interface Motion {
 type Row = 'before' | 'after';
 
 interface Measures {
-  text: string;
+  id: number;
   done: boolean;
-  /** Each segment laid out alone: its width and height. */
   before: Map<string, LayoutRectangle>;
   after: Map<string, LayoutRectangle>;
-  /** Width of the text up to and including each segment, laid out as one string. */
   ends: Record<Row, Map<string, number>>;
 }
 
 let glyphKey = 0;
+let diffId = 0;
 const newGlyph = (segment: Segment, width: number, x: number, from: Partial<Record<'scale' | 'opacity' | 'rollY' | 'rollOpacity', number>> = {}): Glyph => ({
   key: glyphKey++,
   id: segment.id,
@@ -133,7 +132,22 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
   const [shown, setShown] = useState(() => ({ text, segments: segmentText(text) }));
   const [motion, setMotion] = useState<Motion | null>(null);
   const measures = useRef<Measures | null>(null);
+  const activeDiff = useRef<number | null>(null);
   const generation = useRef(0);
+
+  const pending = !reduceMotion && numberOfLines == null && shown.text !== text;
+  // Keeps segment ids stable across re-renders while onLayout measures a morph.
+  const diff = useMemo(
+    () => (pending ? { id: ++diffId, ...diffSegments(shown.segments, text) } : null),
+    [pending, shown, text],
+  );
+  const currentDiffId = diff?.id ?? null;
+  useLayoutEffect(() => {
+    activeDiff.current = currentDiffId;
+    return () => {
+      activeDiff.current = null;
+    };
+  }, [currentDiffId]);
 
   if (reduceMotion || numberOfLines != null) {
     if (shown.text !== text) {
@@ -147,8 +161,6 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     );
   }
 
-  const pending = shown.text !== text;
-  const diff = pending ? diffSegments(shown.segments, text) : null;
   const before = diff
     ? shown.segments.flatMap((segment) => diff.splits.get(segment.id) ?? [segment])
     : [];
@@ -243,10 +255,11 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     setShown({ text, segments: after });
   };
 
-  const measure = (row: Row, id: string, layout: LayoutRectangle, end: boolean) => {
-    if (measures.current?.text !== text) {
+  const measure = (targetId: number, row: Row, id: string, layout: LayoutRectangle, end: boolean) => {
+    if (targetId !== activeDiff.current) return;
+    if (measures.current?.id !== targetId) {
       measures.current = {
-        text,
+        id: targetId,
         done: false,
         before: new Map(),
         after: new Map(),
@@ -256,20 +269,21 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     const current = measures.current;
     if (end) current.ends[row].set(id, layout.width);
     else current[row].set(id, layout);
-    const complete = (key: Row, length: number) =>
-      current[key].size === length && current.ends[key].size === length;
-    if (current.done || !complete('before', before.length) || !complete('after', after.length)) return;
+    const complete = (key: Row, segments: Segment[]) =>
+      segments.every((segment) => current[key].has(segment.id) && current.ends[key].has(segment.id));
+    if (current.done || !complete('before', before) || !complete('after', after)) return;
     current.done = true;
-    // A glyph starts where the string before it ends, kerning and all, so the
-    // glyphs line up with the plain text at rest.
-    const place = (key: Row) =>
+    const place = (key: Row, segments: Segment[]) =>
       new Map(
-        Array.from(current[key], ([id, box]) => [
-          id,
-          { width: box.width, height: box.height, x: Math.max(0, current.ends[key].get(id)! - box.width) },
-        ]),
+        segments.map((segment) => {
+          const box = current[key].get(segment.id)!;
+          return [
+            segment.id,
+            { width: box.width, height: box.height, x: Math.max(0, current.ends[key].get(segment.id)! - box.width) },
+          ];
+        }),
       );
-    start({ before: place('before'), after: place('after') });
+    start({ before: place('before', before), after: place('after', after) });
   };
 
   // One line at rest too, so a morph never unwraps the text. While the glyphs
@@ -281,7 +295,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
   );
 
   return (
-    <View className={className} style={style}>
+    <View className={className} style={[styles.root, style]}>
       {motion ? (
         <Sizer width={motion.width} height={motion.height}>
           {label}
@@ -296,42 +310,38 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
           ))}
         </Sizer>
       ) : label}
-      {pending ? (
-        <View key={text} style={styles.measure} aria-hidden>
+      {diff ? (
+        <View key={diff.id} style={styles.measure} aria-hidden>
           {(['before', 'after'] as const).map((row) => {
             const segments = row === 'before' ? before : after;
             let prefix = '';
             return (
-              <View key={row}>
-                <View style={styles.row}>
-                  {segments.map((segment) => (
-                    <Text
-                      key={segment.id}
-                      className={className}
-                      style={[style, RESET]}
-                      onLayout={(event) => measure(row, segment.id, event.nativeEvent.layout, false)}
-                    >
-                      {segment.string}
-                    </Text>
-                  ))}
-                </View>
+              <View key={row} style={styles.row}>
+                {segments.map((segment) => (
+                  <Text
+                    key={`s:${segment.id}`}
+                    className={className}
+                    style={[style, RESET]}
+                    onLayout={(event) => measure(diff.id, row, segment.id, event.nativeEvent.layout, false)}
+                  >
+                    {segment.string}
+                  </Text>
+                ))}
                 {/* ponytail: one Text per prefix lays out O(n²) characters; fine for a
                     line of text, measure glyph positions natively if it ever is not. */}
-                <View style={styles.ends}>
-                  {segments.map((segment) => {
-                    prefix += segment.string;
-                    return (
-                      <Text
-                        key={segment.id}
-                        className={className}
-                        style={[style, RESET]}
-                        onLayout={(event) => measure(row, segment.id, event.nativeEvent.layout, true)}
-                      >
-                        {prefix}
-                      </Text>
-                    );
-                  })}
-                </View>
+                {segments.map((segment) => {
+                  prefix += segment.string;
+                  return (
+                    <Text
+                      key={`p:${segment.id}`}
+                      className={className}
+                      style={[style, RESET]}
+                      onLayout={(event) => measure(diff.id, row, segment.id, event.nativeEvent.layout, true)}
+                    >
+                      {prefix}
+                    </Text>
+                  );
+                })}
               </View>
             );
           })}
@@ -386,6 +396,7 @@ function GlyphView({
  * Longhands, because a class's `marginTop` beats a `margin` shorthand.
  */
 const RESET: TextStyle = {
+  alignSelf: 'auto',
   marginTop: 0,
   marginBottom: 0,
   marginLeft: 0,
@@ -405,6 +416,7 @@ const RESET: TextStyle = {
 };
 
 const styles = StyleSheet.create({
+  root: { maxWidth: '100%' },
   glyph: { position: 'absolute', left: 0, top: 0 },
   // A rolling digit slides a full line, so its slot clips it.
   slot: { overflow: 'hidden' },
@@ -416,6 +428,5 @@ const styles = StyleSheet.create({
   reader: { color: '#00000001', textShadowRadius: 0, textShadowOffset: { width: 0, height: 0 }, textDecorationLine: 'none' },
   // Lays both rows out unconstrained and unseen; the wide row never wraps a word.
   measure: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
-  row: { position: 'absolute', top: 0, left: 0, width: 10000, flexDirection: 'row', alignItems: 'flex-start' },
-  ends: { position: 'absolute', top: 0, left: 0, width: 10000, alignItems: 'flex-start' },
+  row: { position: 'absolute', top: 0, left: 0, width: 10000, alignItems: 'flex-start' },
 });

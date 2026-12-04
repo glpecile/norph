@@ -1,22 +1,28 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   Pressable,
+  type StyleProp,
   StyleSheet,
   Text,
   TextInput,
   useColorScheme,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MorphText } from '@glpecile/norph';
+
+const PRESS_EASE = Easing.bezier(0.23, 1, 0.32, 1);
+const FADE_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
 // The site's palette in hex, since native has no oklch(): each hue at L 0.52
 // (light) and L 0.8 (dark), at one share of its chroma ceiling.
 const HUES = {
   violet: { light: '#8230d8', dark: '#c6b2ec' },
-  green: { light: '#267c41', dark: '#6bd987' },
-  amber: { light: '#8c5e21', dark: '#edb068' },
-  blue: { light: '#2268ba', dark: '#9fc1ec' },
+  green: { light: '#1c6b36', dark: '#6bd987' },
+  amber: { light: '#82561c', dark: '#edb068' },
+  blue: { light: '#1d5ea8', dark: '#9fc1ec' },
   pink: { light: '#b02978', dark: '#eda4c6' },
 };
 
@@ -45,12 +51,10 @@ const MAX_LENGTH = 24;
 
 export default function App() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  // The site's neutrals. Chips and buttons sit on a translucent fill, as on
-  // torph's site; the field keeps a border, since it has no other edge.
   const colors =
     scheme === 'dark'
-      ? { fg: '#ffffff', muted: '#a8a8a8', line: '#2e2e2e', fill: 'rgba(255,255,255,0.06)' }
-      : { fg: '#0a0a0a', muted: '#5c5c5c', line: '#e0e0e0', fill: 'rgba(0,0,0,0.05)' };
+      ? { fg: '#ffffff', muted: '#a8a8a8', line: '#666666', fill: 'rgba(255,255,255,0.08)', rim: 'rgba(255,255,255,0.08)' }
+      : { fg: '#0a0a0a', muted: '#5c5c5c', line: '#8a8a8a', fill: 'rgba(0,0,0,0.05)', rim: 'transparent' };
   const { width } = useWindowDimensions();
   // The longest text fits on one line: about 0.55 em per glyph at this weight.
   const fontSize = Math.min(48, Math.floor((width - 32) / (MAX_LENGTH * 0.55)));
@@ -91,20 +95,15 @@ export default function App() {
           const active = index === sample && typed === null;
           const hue = item.hue[scheme];
           return (
-            <Pressable
+            <Pill
               key={item.label}
-              accessibilityRole="button"
               accessibilityState={{ selected: active }}
               onPress={() => press(index)}
-              style={({ pressed }) => [
-                styles.chip,
-                { borderColor: active ? hue : 'transparent', backgroundColor: colors.fill },
-                pressed && styles.pressed,
-              ]}
+              style={[styles.chip, { borderColor: active ? hue : colors.rim, backgroundColor: colors.fill }]}
             >
               <View style={[styles.dot, { backgroundColor: hue }]} />
               <Text style={[styles.chipText, { color: active ? hue : colors.fg }]}>{item.label}</Text>
-            </Pressable>
+            </Pill>
           );
         })}
       </View>
@@ -113,9 +112,9 @@ export default function App() {
         style={[styles.controls, !counting && styles.hidden]}
         aria-hidden={!counting}
       >
-        <Control label="−" accessibilityLabel="Minus" color={colors} disabled={!amount || value - amount.step < 0} onPress={() => amount && setValue(value - amount.step)} />
-        <Control label="+" accessibilityLabel="Plus" color={colors} disabled={!amount || value + amount.step > amount.max} onPress={() => amount && setValue(value + amount.step)} />
-        <Control label="Shuffle" color={colors} onPress={shuffle} />
+        <Control label="−" accessibilityLabel="Minus" color={colors} disabled={!counting || !amount || value - amount.step < 0} onPress={() => amount && setValue(value - amount.step)} />
+        <Control label="+" accessibilityLabel="Plus" color={colors} disabled={!counting || !amount || value + amount.step > amount.max} onPress={() => amount && setValue(value + amount.step)} />
+        <Control label="Shuffle" color={colors} disabled={!counting} onPress={shuffle} />
       </View>
       <TextInput
         value={typed ?? ''}
@@ -131,6 +130,50 @@ export default function App() {
   );
 }
 
+function Pill({
+  accessibilityLabel,
+  accessibilityState,
+  disabled,
+  onPress,
+  style,
+  children,
+}: {
+  accessibilityLabel?: string;
+  accessibilityState?: { selected?: boolean };
+  disabled?: boolean;
+  onPress: () => void;
+  style: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
+  const animated = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
+  const press = (down: boolean) => {
+    if (reduceMotion) opacity.set(withTiming(down ? 0.85 : 1, { duration: 100, easing: FADE_EASE }));
+    else scale.set(withTiming(down ? 0.96 : 1, { duration: 160, easing: PRESS_EASE }));
+  };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessibilityState}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={() => press(true)}
+      onPressOut={() => press(false)}
+      style={[styles.pillTarget, disabled && styles.disabled]}
+    >
+      <Animated.View style={[style, animated]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 function Control({
   label,
   accessibilityLabel,
@@ -140,33 +183,28 @@ function Control({
 }: {
   label: string;
   accessibilityLabel?: string;
-  color: { fg: string; fill: string };
+  color: { fg: string; fill: string; rim: string };
   disabled?: boolean;
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Pill
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.control,
-        { backgroundColor: color.fill },
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.control, { backgroundColor: color.fill, borderColor: color.rim }]}
     >
       <Text style={[styles.controlText, { color: color.fg }]}>{label}</Text>
-    </Pressable>
+    </Pill>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 24, padding: 16 },
+  screen: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 16 },
   stage: { justifyContent: 'center', alignItems: 'center', alignSelf: 'stretch' },
   display: { fontWeight: '600', letterSpacing: -0.5, alignSelf: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6 },
+  pillTarget: { minHeight: 44, justifyContent: 'center' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -174,11 +212,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 5,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
   chipText: { fontSize: 13 },
-  pressed: { transform: [{ scale: 0.96 }] },
   controls: { flexDirection: 'row', gap: 8 },
   hidden: { opacity: 0, pointerEvents: 'none' },
   control: {
@@ -186,6 +223,7 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 12,
   },

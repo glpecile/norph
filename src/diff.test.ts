@@ -60,6 +60,21 @@ describe('diffSegments', () => {
     }
   });
 
+  test('a single-grapheme morphed word keeps its id reserved from later words', () => {
+    const first = diffSegments(segmentText('a a'), 'a ab a-2').segments;
+    expect(new Set(first.map((segment) => segment.id)).size).toBe(first.length);
+
+    let segments = segmentText('ac ac');
+    for (const next of ['ab ac', 'b ac', 'bc ab']) {
+      segments = diffSegments(segments, next).segments;
+      expect(new Set(segments.map((segment) => segment.id)).size).toBe(segments.length);
+    }
+  });
+
+  test('a fresh word never collides with a space id from the previous text', () => {
+    expect(kept('a b', 'space-1')).toEqual([null]);
+  });
+
   test('splits by grapheme, so an emoji sequence stays one glyph', () => {
     expect(segmentText('忍🍿👨‍👩‍👧🇦🇷e\u0301👍🏽').map((segment) => segment.string)).toEqual([
       '忍',
@@ -82,7 +97,9 @@ describe('lcs', () => {
           t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
       return t[0][0];
     };
-    const random = () => Array.from({ length: Math.floor(Math.random() * 9) }, () => 'abc'[Math.floor(Math.random() * 3)]);
+    let seed = 1;
+    const next = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 0x100000000);
+    const random = () => Array.from({ length: Math.floor(next() * 9) }, () => 'abc'[Math.floor(next() * 3)]);
     for (let run = 0; run < 2000; run++) {
       const a = random();
       const b = random();
