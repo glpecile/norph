@@ -41,6 +41,21 @@ describe('diffSegments', () => {
     expect(kept('Show more', 'Show less')).toEqual([0, 1, null]);
   });
 
+  test('a word cut into letters again never repeats an id its earlier letters hold', () => {
+    const texts = {
+      react: "import { TextMorph } from 'torph/react' <TextMorph>Hello world</TextMorph>",
+      vanilla:
+        "import { TextMorph } from 'torph' const textmorph = new TextMorph({ element: document.getElementById('morph'), // options }); textmorph.update('Hello world');",
+      svelte: "import { TextMorph } from 'torph/svelte' <TextMorph text=\"Hello world\"/>",
+      vue: 'import { TextMorph } from \'torph/vue\' <template> <TextMorph :text="Hello world" /> </template> <script setup> import { TextMorph } from "torph/vue"; </script>',
+    };
+    let segments = segmentText(texts.react);
+    for (const name of ['vanilla', 'svelte', 'vanilla', 'vue', 'vanilla', 'svelte', 'vanilla', 'svelte'] as const) {
+      segments = diffSegments(segments, texts[name]).segments;
+      expect(new Set(segments.map((segment) => segment.id)).size).toBe(segments.length);
+    }
+  });
+
   test('splits by code point, not UTF-16 unit', () => {
     expect(segmentText('忍🍿').map((segment) => segment.string)).toEqual(['忍', '🍿']);
   });

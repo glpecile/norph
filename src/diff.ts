@@ -109,13 +109,15 @@ function idAllocator() {
   return {
     reserve: (id: string) => void used.add(id),
     has: (id: string) => used.has(id),
-    take(id: string) {
-      if (!used.has(id)) {
+    /** `held`: ids to stay off without claiming them. */
+    take(id: string, held?: ReadonlySet<string>) {
+      const free = (candidate: string) => !used.has(candidate) && !held?.has(candidate);
+      if (free(id)) {
         used.add(id);
         return id;
       }
       let n = 1;
-      while (used.has(`${id}~${n}`)) n++;
+      while (!free(`${id}~${n}`)) n++;
       used.add(`${id}~${n}`);
       return `${id}~${n}`;
     },
@@ -294,10 +296,10 @@ function splitNumbers(segments: Segment[]) {
 }
 
 /** Splits a one-segment word into characters with derived ids, recording the split. */
-function splitWord(word: Word, splits: Map<string, Segment[]>): Segment[] {
+function splitWord(word: Word, splits: Map<string, Segment[]>, take: (id: string) => string): Segment[] {
   if (word.segments.length !== 1 || Array.from(word.word).length <= 1) return word.segments;
   const [segment] = word.segments;
-  const pieces = Array.from(word.word).map((string, index) => ({ id: `${segment.id}:${index}`, string }));
+  const pieces = Array.from(word.word).map((string, index) => ({ id: take(`${segment.id}:${index}`), string }));
   splits.set(segment.id, pieces);
   return pieces;
 }
@@ -409,15 +411,23 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
   for (const plan of plans) {
     if (plan.mode === 'fresh') continue;
     const word = oldWords[plan.from];
-    if (plan.mode !== 'reuse' && word.segments.length === 1) {
-      for (let i = 0; i < Array.from(word.word).length; i++) ids.reserve(`${word.segments[0].id}:${i}`);
-    } else {
-      for (const segment of word.segments) ids.reserve(segment.id);
+    // About to be cut into letters, which take their ids as they're cut.
+    if (plan.mode !== 'reuse' && word.segments.length === 1) continue;
+    for (const segment of word.segments) ids.reserve(segment.id);
+  }
+
+  const splits = new Map<string, Segment[]>();
+  // Letters from an earlier cut of a word can outlive it, so a new cut of the
+  // same word stays off their ids.
+  const held = new Set(previous.map((segment) => segment.id));
+  const cuts = new Map<number, Segment[]>();
+  for (const plan of plans) {
+    if (plan.mode === 'number' || plan.mode === 'morph') {
+      cuts.set(plan.from, splitWord(oldWords[plan.from], splits, (id) => ids.take(id, held)));
     }
   }
 
   const segments: Segment[] = [];
-  const splits = new Map<string, Segment[]>();
   const decimal = decimalSeparator(locale);
   let offset = 0;
   const pushSpaces = (count: number) => {
@@ -434,7 +444,7 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
         segments.push(...oldWords[plan.from].segments);
         break;
       case 'number': {
-        const pieces = splitWord(oldWords[plan.from], splits).map((segment) => ({
+        const pieces = cuts.get(plan.from)!.map((segment) => ({
           ...segment,
           kind: segment.kind ?? kindOf(segment.string),
         }));
@@ -443,7 +453,7 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
       }
       case 'morph': {
         const from = oldWords[plan.from];
-        const pieces = splitWord(from, splits);
+        const pieces = cuts.get(plan.from)!;
         const chars = Array.from(word);
         const [a, b] = lcs(Array.from(from.word), chars);
         const kept = new Map<number, Segment>();
