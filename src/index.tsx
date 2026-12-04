@@ -1,6 +1,8 @@
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  type LayoutChangeEvent,
   type LayoutRectangle,
+  Platform,
   type StyleProp,
   StyleSheet,
   Text,
@@ -111,6 +113,15 @@ const newGlyph = (segment: Segment, width: number, x: number, from: Partial<Reco
   rollY: makeMutable(from.rollY ?? 0),
   rollOpacity: makeMutable(from.rollOpacity ?? 1),
 });
+
+const web = globalThis as unknown as { getComputedStyle: (node: unknown) => { width: string } };
+
+const layoutOf = ({ nativeEvent }: LayoutChangeEvent): LayoutRectangle => {
+  const { layout, target } = nativeEvent as typeof nativeEvent & { target?: unknown };
+  if (Platform.OS !== 'web' || target == null) return layout;
+  const width = parseFloat(web.getComputedStyle(target).width);
+  return Number.isFinite(width) ? { ...layout, width } : layout;
+};
 
 const widthOf = (boxes: Map<string, Box>) =>
   Math.max(0, ...Array.from(boxes.values(), (box) => box.x + box.width));
@@ -255,8 +266,9 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     setShown({ text, segments: after });
   };
 
-  const measure = (targetId: number, row: Row, id: string, layout: LayoutRectangle, end: boolean) => {
+  const measure = (targetId: number, row: Row, id: string, event: LayoutChangeEvent, end: boolean) => {
     if (targetId !== activeDiff.current) return;
+    const layout = layoutOf(event);
     if (measures.current?.id !== targetId) {
       measures.current = {
         id: targetId,
@@ -299,22 +311,25 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
       {motion ? (
         <Sizer width={motion.width} height={motion.height}>
           {label}
-          {motion.glyphs.map((glyph) => (
-            <GlyphView
-              key={glyph.key}
-              glyph={glyph}
-              height={motion.height}
-              className={className}
-              style={style}
-            />
-          ))}
+          <View style={[styles.clip, { top: -motion.height, bottom: -motion.height }]}>
+            {motion.glyphs.map((glyph) => (
+              <GlyphView
+                key={glyph.key}
+                glyph={glyph}
+                height={motion.height}
+                className={className}
+                style={style}
+              />
+            ))}
+          </View>
         </Sizer>
       ) : label}
       {diff ? (
         <View key={diff.id} style={styles.measure} aria-hidden>
           {(['before', 'after'] as const).map((row) => {
             const segments = row === 'before' ? before : after;
-            let prefix = '';
+            const chars = row === 'before' ? shown.text : text;
+            let offset = 0;
             return (
               <View key={row} style={styles.row}>
                 {segments.map((segment) => (
@@ -322,7 +337,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
                     key={`s:${segment.id}`}
                     className={className}
                     style={[style, RESET]}
-                    onLayout={(event) => measure(diff.id, row, segment.id, event.nativeEvent.layout, false)}
+                    onLayout={(event) => measure(diff.id, row, segment.id, event, false)}
                   >
                     {segment.string}
                   </Text>
@@ -330,13 +345,14 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
                 {/* ponytail: one Text per prefix lays out O(n²) characters; fine for a
                     line of text, measure glyph positions natively if it ever is not. */}
                 {segments.map((segment) => {
-                  prefix += segment.string;
+                  const prefix = chars.slice(0, offset) + segment.string;
+                  offset += segment.string.length;
                   return (
                     <Text
                       key={`p:${segment.id}`}
                       className={className}
                       style={[style, RESET]}
-                      onLayout={(event) => measure(diff.id, row, segment.id, event.nativeEvent.layout, true)}
+                      onLayout={(event) => measure(diff.id, row, segment.id, event, true)}
                     >
                       {prefix}
                     </Text>
@@ -354,7 +370,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
 function Sizer({ width, height, children }: { width: SharedValue<number>; height: number; children: ReactNode }) {
   const animated = useAnimatedStyle(() => ({ width: width.value }));
   return (
-    <Animated.View style={[{ height }, animated]}>
+    <Animated.View style={[styles.sizer, { height }, animated]}>
       {children}
     </Animated.View>
   );
@@ -381,7 +397,7 @@ function GlyphView({
   }));
   return (
     // One spare point of width, so rounding never wraps the glyph.
-    <Animated.View aria-hidden style={[styles.glyph, { width: width + 1, height }, rolls && styles.slot, outer]}>
+    <Animated.View aria-hidden style={[styles.glyph, { width: width + 1, height, top: height }, rolls && styles.slot, outer]}>
       <Animated.View style={inner}>
         <Text className={className} style={[style, RESET]}>
           {string}
@@ -417,7 +433,9 @@ const RESET: TextStyle = {
 
 const styles = StyleSheet.create({
   root: { maxWidth: '100%' },
-  glyph: { position: 'absolute', left: 0, top: 0 },
+  sizer: { maxWidth: '100%' },
+  clip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', pointerEvents: 'none' },
+  glyph: { position: 'absolute', left: 0 },
   // A rolling digit slides a full line, so its slot clips it.
   slot: { overflow: 'hidden' },
   // The whole string once, unseen, while the glyphs move. Screen readers read
