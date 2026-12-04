@@ -114,7 +114,7 @@ const newGlyph = (segment: Segment, width: number, x: number, from: Partial<Reco
   rollOpacity: makeMutable(from.rollOpacity ?? 1),
 });
 
-const web = globalThis as { getComputedStyle?: (node: unknown) => { width: string } };
+const web = globalThis as unknown as { getComputedStyle: (node: unknown) => { width: string } };
 
 /**
  * react-native-web rounds `onLayout` to whole pixels, so on the web the width
@@ -122,7 +122,7 @@ const web = globalThis as { getComputedStyle?: (node: unknown) => { width: strin
  */
 const layoutOf = ({ nativeEvent }: LayoutChangeEvent): LayoutRectangle => {
   const { layout, target } = nativeEvent as typeof nativeEvent & { target?: unknown };
-  if (Platform.OS !== 'web' || !web.getComputedStyle || target == null) return layout;
+  if (Platform.OS !== 'web' || target == null) return layout;
   const width = parseFloat(web.getComputedStyle(target).width);
   return Number.isFinite(width) ? { ...layout, width } : layout;
 };
@@ -336,9 +336,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
             const segments = row === 'before' ? before : after;
             // Prefixes take the characters of the text itself: a segment's
             // no-break space can kern and advance unlike the space it stands for.
-            const source = row === 'before' ? shown.text : text;
-            const joined = segments.map((segment) => segment.string).join('');
-            const chars = joined.length === source.length ? source : joined;
+            const chars = row === 'before' ? shown.text : text;
             let offset = 0;
             return (
               <View key={row} style={styles.row}>
