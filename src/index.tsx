@@ -116,10 +116,6 @@ const newGlyph = (segment: Segment, width: number, x: number, from: Partial<Reco
 
 const web = globalThis as unknown as { getComputedStyle: (node: unknown) => { width: string } };
 
-/**
- * react-native-web rounds `onLayout` to whole pixels, so on the web the width
- * comes from the node. Its computed width ignores an ancestor's transform.
- */
 const layoutOf = ({ nativeEvent }: LayoutChangeEvent): LayoutRectangle => {
   const { layout, target } = nativeEvent as typeof nativeEvent & { target?: unknown };
   if (Platform.OS !== 'web' || target == null) return layout;
@@ -315,8 +311,6 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
       {motion ? (
         <Sizer width={motion.width} height={motion.height}>
           {label}
-          {/* Clips the sides only: a line of room above and below keeps
-              stacked accents and emoji that rise past the line box. */}
           <View style={[styles.clip, { top: -motion.height, bottom: -motion.height }]}>
             {motion.glyphs.map((glyph) => (
               <GlyphView
@@ -334,8 +328,6 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
         <View key={diff.id} style={styles.measure} aria-hidden>
           {(['before', 'after'] as const).map((row) => {
             const segments = row === 'before' ? before : after;
-            // Prefixes take the characters of the text itself: a segment's
-            // no-break space can kern and advance unlike the space it stands for.
             const chars = row === 'before' ? shown.text : text;
             let offset = 0;
             return (
@@ -441,7 +433,6 @@ const RESET: TextStyle = {
 
 const styles = StyleSheet.create({
   root: { maxWidth: '100%' },
-  // The box never grows past the width the text gets at rest.
   sizer: { maxWidth: '100%' },
   clip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', pointerEvents: 'none' },
   glyph: { position: 'absolute', left: 0 },
