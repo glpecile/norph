@@ -1,6 +1,8 @@
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  type LayoutChangeEvent,
   type LayoutRectangle,
+  Platform,
   type StyleProp,
   StyleSheet,
   Text,
@@ -111,6 +113,19 @@ const newGlyph = (segment: Segment, width: number, x: number, from: Partial<Reco
   rollY: makeMutable(from.rollY ?? 0),
   rollOpacity: makeMutable(from.rollOpacity ?? 1),
 });
+
+const web = globalThis as { getComputedStyle?: (node: unknown) => { width: string } };
+
+/**
+ * react-native-web rounds `onLayout` to whole pixels, so on the web the width
+ * comes from the node. Its computed width ignores an ancestor's transform.
+ */
+const layoutOf = ({ nativeEvent }: LayoutChangeEvent): LayoutRectangle => {
+  const { layout, target } = nativeEvent as typeof nativeEvent & { target?: unknown };
+  if (Platform.OS !== 'web' || !web.getComputedStyle || target == null) return layout;
+  const width = parseFloat(web.getComputedStyle(target).width);
+  return Number.isFinite(width) ? { ...layout, width } : layout;
+};
 
 const widthOf = (boxes: Map<string, Box>) =>
   Math.max(0, ...Array.from(boxes.values(), (box) => box.x + box.width));
@@ -255,8 +270,9 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     setShown({ text, segments: after });
   };
 
-  const measure = (targetId: number, row: Row, id: string, layout: LayoutRectangle, end: boolean) => {
+  const measure = (targetId: number, row: Row, id: string, event: LayoutChangeEvent, end: boolean) => {
     if (targetId !== activeDiff.current) return;
+    const layout = layoutOf(event);
     if (measures.current?.id !== targetId) {
       measures.current = {
         id: targetId,
@@ -314,7 +330,12 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
         <View key={diff.id} style={styles.measure} aria-hidden>
           {(['before', 'after'] as const).map((row) => {
             const segments = row === 'before' ? before : after;
-            let prefix = '';
+            // Prefixes take the characters of the text itself: a segment's
+            // no-break space can kern and advance unlike the space it stands for.
+            const source = row === 'before' ? shown.text : text;
+            const joined = segments.map((segment) => segment.string).join('');
+            const chars = joined.length === source.length ? source : joined;
+            let offset = 0;
             return (
               <View key={row} style={styles.row}>
                 {segments.map((segment) => (
@@ -322,7 +343,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
                     key={`s:${segment.id}`}
                     className={className}
                     style={[style, RESET]}
-                    onLayout={(event) => measure(diff.id, row, segment.id, event.nativeEvent.layout, false)}
+                    onLayout={(event) => measure(diff.id, row, segment.id, event, false)}
                   >
                     {segment.string}
                   </Text>
@@ -330,13 +351,14 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
                 {/* ponytail: one Text per prefix lays out O(n²) characters; fine for a
                     line of text, measure glyph positions natively if it ever is not. */}
                 {segments.map((segment) => {
-                  prefix += segment.string;
+                  const prefix = chars.slice(0, offset) + segment.string;
+                  offset += segment.string.length;
                   return (
                     <Text
                       key={`p:${segment.id}`}
                       className={className}
                       style={[style, RESET]}
-                      onLayout={(event) => measure(diff.id, row, segment.id, event.nativeEvent.layout, true)}
+                      onLayout={(event) => measure(diff.id, row, segment.id, event, true)}
                     >
                       {prefix}
                     </Text>

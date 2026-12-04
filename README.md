@@ -57,6 +57,8 @@ import { MorphText } from '@glpecile/norph';
   an ellipsis. Newlines are not supported.
 - While it morphs, the text sits at the start edge. Shrink-wrap it
   (`alignSelf`) when alignment matters.
+- On iOS and Android, layout rounds each measured width to the device pixel
+  grid, so a glyph can end a fraction of a point from its place at rest.
 - Glyphs keep the font's kerning while they move, but a ligature such as `fi`
   shows as separate letters until the morph ends.
 - Unlike torph, the digit slot has a hard edge (no gradient mask) and a morph
