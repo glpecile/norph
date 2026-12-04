@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
   root: { maxWidth: '100%' },
   // The box never grows past the width the text gets at rest.
   sizer: { maxWidth: '100%' },
-  clip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
+  clip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', pointerEvents: 'none' },
   glyph: { position: 'absolute', left: 0 },
   // A rolling digit slides a full line, so its slot clips it.
   slot: { overflow: 'hidden' },
