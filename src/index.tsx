@@ -85,11 +85,16 @@ interface Motion {
   height: number;
 }
 
+type Row = 'before' | 'after';
+
 interface Measures {
   text: string;
   done: boolean;
+  /** Each segment laid out alone: its width and height. */
   before: Map<string, LayoutRectangle>;
   after: Map<string, LayoutRectangle>;
+  /** Width of the text up to and including each segment, laid out as one string. */
+  ends: Record<Row, Map<string, number>>;
 }
 
 let glyphKey = 0;
@@ -153,7 +158,7 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     if (generation.current === done) setMotion(null);
   };
 
-  const start = ({ before: previous, after: next }: Measures) => {
+  const start = ({ before: previous, after: next }: Record<Row, Map<string, Box & { height: number }>>) => {
     const moves = planMoves(
       before.map((segment) => segment.id),
       after,
@@ -238,16 +243,33 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
     setShown({ text, segments: after });
   };
 
-  const measure = (row: 'before' | 'after', id: string, layout: LayoutRectangle) => {
+  const measure = (row: Row, id: string, layout: LayoutRectangle, end: boolean) => {
     if (measures.current?.text !== text) {
-      measures.current = { text, done: false, before: new Map(), after: new Map() };
+      measures.current = {
+        text,
+        done: false,
+        before: new Map(),
+        after: new Map(),
+        ends: { before: new Map(), after: new Map() },
+      };
     }
     const current = measures.current;
-    current[row].set(id, layout);
-    if (!current.done && current.before.size === before.length && current.after.size === after.length) {
-      current.done = true;
-      start(current);
-    }
+    if (end) current.ends[row].set(id, layout.width);
+    else current[row].set(id, layout);
+    const complete = (key: Row, length: number) =>
+      current[key].size === length && current.ends[key].size === length;
+    if (current.done || !complete('before', before.length) || !complete('after', after.length)) return;
+    current.done = true;
+    // A glyph starts where the string before it ends, kerning and all, so the
+    // glyphs line up with the plain text at rest.
+    const place = (key: Row) =>
+      new Map(
+        Array.from(current[key], ([id, box]) => [
+          id,
+          { width: box.width, height: box.height, x: Math.max(0, current.ends[key].get(id)! - box.width) },
+        ]),
+      );
+    start({ before: place('before'), after: place('after') });
   };
 
   // One line at rest too, so a morph never unwraps the text. While the glyphs
@@ -276,20 +298,43 @@ export function MorphText({ children, className, style, numberOfLines }: MorphTe
       ) : label}
       {pending ? (
         <View key={text} style={styles.measure} aria-hidden>
-          {(['before', 'after'] as const).map((row) => (
-            <View key={row} style={styles.row}>
-              {(row === 'before' ? before : after).map((segment) => (
-                <Text
-                  key={segment.id}
-                  className={className}
-                  style={[style, RESET]}
-                  onLayout={(event) => measure(row, segment.id, event.nativeEvent.layout)}
-                >
-                  {segment.string}
-                </Text>
-              ))}
-            </View>
-          ))}
+          {(['before', 'after'] as const).map((row) => {
+            const segments = row === 'before' ? before : after;
+            let prefix = '';
+            return (
+              <View key={row}>
+                <View style={styles.row}>
+                  {segments.map((segment) => (
+                    <Text
+                      key={segment.id}
+                      className={className}
+                      style={[style, RESET]}
+                      onLayout={(event) => measure(row, segment.id, event.nativeEvent.layout, false)}
+                    >
+                      {segment.string}
+                    </Text>
+                  ))}
+                </View>
+                {/* ponytail: one Text per prefix lays out O(n²) characters; fine for a
+                    line of text, measure glyph positions natively if it ever is not. */}
+                <View style={styles.ends}>
+                  {segments.map((segment) => {
+                    prefix += segment.string;
+                    return (
+                      <Text
+                        key={segment.id}
+                        className={className}
+                        style={[style, RESET]}
+                        onLayout={(event) => measure(row, segment.id, event.nativeEvent.layout, true)}
+                      >
+                        {prefix}
+                      </Text>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })}
         </View>
       ) : null}
     </View>
@@ -372,4 +417,5 @@ const styles = StyleSheet.create({
   // Lays both rows out unconstrained and unseen; the wide row never wraps a word.
   measure: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
   row: { position: 'absolute', top: 0, left: 0, width: 10000, flexDirection: 'row', alignItems: 'flex-start' },
+  ends: { position: 'absolute', top: 0, left: 0, width: 10000, alignItems: 'flex-start' },
 });
