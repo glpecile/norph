@@ -51,28 +51,52 @@ const letters = (text: string) =>
     .filter((char) => !isDigit(char) && !SEPARATORS.includes(char))
     .join('');
 
-/** Index pairs of a longest common subsequence, in order. */
+/**
+ * Index pairs of a longest common subsequence, in order. A shared prefix and
+ * suffix match outright, so the table only covers the middle that changed.
+ */
 export function lcs<T>(a: T[], b: T[]): [number[], number[]] {
-  const suffix = Array.from({ length: a.length + 1 }, () => Array<number>(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      suffix[i][j] =
-        a[i] === b[j] ? suffix[i + 1][j + 1] + 1 : Math.max(suffix[i + 1][j], suffix[i][j + 1]);
-    }
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let aEnd = a.length;
+  let bEnd = b.length;
+  while (aEnd > start && bEnd > start && a[aEnd - 1] === b[bEnd - 1]) {
+    aEnd--;
+    bEnd--;
   }
   const from: number[] = [];
   const to: number[] = [];
+  for (let k = 0; k < start; k++) {
+    from.push(k);
+    to.push(k);
+  }
+  const rows = aEnd - start;
+  const columns = bEnd - start + 1;
+  // suffix[i * columns + j]: LCS length of the middle of `a` from i and of `b` from j.
+  const suffix = new Uint32Array((rows + 1) * columns);
+  for (let i = rows - 1; i >= 0; i--) {
+    for (let j = columns - 2; j >= 0; j--) {
+      suffix[i * columns + j] =
+        a[start + i] === b[start + j]
+          ? suffix[(i + 1) * columns + j + 1] + 1
+          : Math.max(suffix[(i + 1) * columns + j], suffix[i * columns + j + 1]);
+    }
+  }
   let i = 0;
   let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      from.push(i++);
-      to.push(j++);
-    } else if (suffix[i + 1][j] >= suffix[i][j + 1]) {
+  while (i < rows && j < columns - 1) {
+    if (a[start + i] === b[start + j]) {
+      from.push(start + i++);
+      to.push(start + j++);
+    } else if (suffix[(i + 1) * columns + j] >= suffix[i * columns + j + 1]) {
       i++;
     } else {
       j++;
     }
+  }
+  for (let k = 0; k < a.length - aEnd; k++) {
+    from.push(aEnd + k);
+    to.push(bEnd + k);
   }
   return [from, to];
 }

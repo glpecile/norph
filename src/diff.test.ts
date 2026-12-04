@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { diffSegments, segmentText } from './diff';
+import { diffSegments, lcs, segmentText } from './diff';
 import { planMoves } from './plan';
 
 /** For each new segment, the index of the old segment it keeps, or `null` when it enters. */
@@ -62,6 +62,26 @@ describe('diffSegments', () => {
 
   test('splits by code point, not UTF-16 unit', () => {
     expect(segmentText('忍🍿').map((segment) => segment.string)).toEqual(['忍', '🍿']);
+  });
+});
+
+describe('lcs', () => {
+  test('matches a full table on random input', () => {
+    const table = (a: string[], b: string[]) => {
+      const t = Array.from({ length: a.length + 1 }, () => Array<number>(b.length + 1).fill(0));
+      for (let i = a.length - 1; i >= 0; i--)
+        for (let j = b.length - 1; j >= 0; j--)
+          t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+      return t[0][0];
+    };
+    const random = () => Array.from({ length: Math.floor(Math.random() * 9) }, () => 'abc'[Math.floor(Math.random() * 3)]);
+    for (let run = 0; run < 2000; run++) {
+      const a = random();
+      const b = random();
+      const [from, to] = lcs(a, b);
+      expect(from.length).toBe(table(a, b));
+      from.forEach((index, k) => expect(a[index]).toBe(b[to[k]]));
+    }
   });
 });
 
