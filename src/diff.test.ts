@@ -41,6 +41,10 @@ describe('diffSegments', () => {
     expect(kept('Show more', 'Show less')).toEqual([0, 1, null]);
   });
 
+  test('a no-break space separates words, so a formatted price keeps its digits', () => {
+    expect(kept('1,156.11\u00A0€', '1,198.40\u00A0€')).toEqual([0, 1, 2, null, null, 5, null, null, 8, 9]);
+  });
+
   test('a word cut into letters again never repeats an id its earlier letters hold', () => {
     const texts = {
       react: "import { TextMorph } from 'torph/react' <TextMorph>Hello world</TextMorph>",

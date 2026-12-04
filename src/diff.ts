@@ -256,9 +256,9 @@ function words(segments: Segment[]): Word[] {
  * string takes its offset as id, so `0` and `0-4` stay apart.
  */
 export function segmentText(text: string): Segment[] {
-  const wordMode = text.includes(' ');
+  const wordMode = /[ \u00A0]/.test(text);
   const ids = idAllocator();
-  const parts = wordMode ? text.split(' ') : Array.from(text);
+  const parts = wordMode ? text.split(/[ \u00A0]/) : Array.from(text);
   const segments: Segment[] = [];
   let offset = 0;
   parts.forEach((part, index) => {
@@ -338,15 +338,16 @@ export function diffSegments(previous: Segment[], text: string, locale = 'en'): 
   const oldWords = words(previous);
   const key = (word: string) => (isNumericWord(word) ? NUMBER_KEY : word);
   const anyDigits = hasDigit(text) || oldWords.some((word) => hasDigit(word.word));
-  if (oldWords.length <= 1 && !text.includes(' ') && !anyDigits) {
+  // A no-break space separates words too: Intl.NumberFormat puts one before `€` and `%`.
+  if (oldWords.length <= 1 && !/[ \u00A0]/.test(text) && !anyDigits) {
     return { segments: segmentText(text), splits: new Map() };
   }
 
   const newWords: string[] = [];
   const gaps: number[] = [];
   let gap = 0;
-  for (const part of text.split(/( )/)) {
-    if (part === ' ') {
+  for (const part of text.split(/([ \u00A0])/)) {
+    if (part === ' ' || part === NBSP) {
       gap++;
     } else if (part.length > 0) {
       gaps.push(gap);
