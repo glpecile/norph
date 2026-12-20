@@ -37,6 +37,14 @@ test('99 to 100 rolls in opposite directions and grows to the measured width', (
   ).toBe('100');
 });
 
+test('unchanged digits stay on the baseline while the last digit rolls', () => {
+  const { sample } = change(segmentText('123'), '124');
+  for (const time of [0, 0.1]) {
+    const unchanged = sample(time).glyphs.filter((g) => ['1', '2'].includes(g.segment.string));
+    expect(unchanged.map((g) => g.y)).toEqual([0, 0]);
+  }
+});
+
 test('a second update starts at the visible width and surviving digit positions', () => {
   const first = change(segmentText('99'), '100');
   const live = first.sample(0.1);

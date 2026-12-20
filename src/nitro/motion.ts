@@ -61,7 +61,7 @@ export function transition(before: Segment[], after: Segment[], old: Row, next: 
     const grouped = move.type !== 'stay' && move.origin != null;
     const edge = {
       x: move.type === 'stay' ? old.boxes.get(id)!.x : move.x + (move.origin ?? 0) * 0.2,
-      y: kind && !grouped ? (exiting || kind === 'symbol' ? height : -height) : 0,
+      y: kind && !grouped && move.type !== 'stay' ? (exiting || kind === 'symbol' ? height : -height) : 0,
       scale: grouped ? 0.8 : 1,
       opacity: move.type === 'stay' ? 1 : 0,
     };
