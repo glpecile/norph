@@ -2,7 +2,7 @@
 
 Text that morphs into its next value, on iOS, Android, and web. It is a
 Reanimated port of [torph](https://github.com/lochie/torph)'s React component.
-One implementation runs everywhere, on the web through react-native-web.
+React Native and web use Reanimated. NitroUI has a separate renderer that shares the same text matching and movement planning.
 
 [Try the live demo](https://norph.glpecile.xyz).
 
@@ -26,7 +26,29 @@ import { MorphText } from '@glpecile/norph';
 <MorphText className="text-2xl text-foreground self-start">{count}</MorphText>;
 ```
 
-## Behavior
+## NitroUI
+
+In a NitroUI app, run `bun add @glpecile/norph` and import the dedicated entry point.
+It uses React and `nitro-ui-renderer` from the app. No Reanimated, Worklets,
+React Native or additional native module is needed.
+
+```tsx
+import { MorphText } from '@glpecile/norph/nitro';
+
+<MorphText fontSize={24} fontWeight="bold" color={0x222222ff}>
+  {count}
+</MorphText>
+```
+
+Use NitroUI's `font`, `fontSize`, `fontWeight`, `lineHeight` and `color` props for
+the text and `layout` for the outer view. The view defaults to `alignSelf: 'flex-start'`.
+Pass `reduceMotion` from your app's motion preference or set `numberOfLines` to
+render plain text. NitroUI does not automatically detect reduced motion here.
+Use plain text for screen reader mode, since animated labels can expose individual
+segments to assistive technology. Keep labels short. Each update measures text
+prefixes and the animation updates the React view tree on display frames.
+
+## React Native behavior
 
 - Words and characters that the old and new text share slide to their new
   places. New ones fade in, dropped ones fade out, and the box animates its
@@ -42,7 +64,7 @@ import { MorphText } from '@glpecile/norph';
 - Screen readers read the whole string once.
 - Timing is torph's: 400 ms on `cubic-bezier(0.19, 1, 0.22, 1)`.
 
-## Props
+## React Native props
 
 | Prop | Type | |
 | --- | --- | --- |
@@ -66,7 +88,7 @@ import { MorphText } from '@glpecile/norph';
 - Unlike torph, the digit slot has a hard edge (no gradient mask) and a morph
   that is interrupted does not carry its velocity over.
 
-## Peer dependencies
+## React Native peer dependencies
 
 `react`, `react-native`, `react-native-reanimated` 4, and `react-native-worklets`.
 The package ships TypeScript source for Metro to compile.
