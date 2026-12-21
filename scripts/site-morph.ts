@@ -447,7 +447,18 @@ function morphTo(state: MorphPanel, nextHtml: string) {
   });
 }
 
-// Wire every morphing tablist on the page.
+const platforms = document.querySelector<HTMLElement>('.platforms')!;
+const platform = () => platforms.querySelector<HTMLInputElement>('input:checked')!.value;
+const template = (id: string) => document.getElementById(id)!.innerHTML;
+function updateNotes() {
+  for (const item of document.querySelectorAll<HTMLElement>('[data-for]')) {
+    item.hidden = !item.dataset.for!.split(' ').includes(platform());
+  }
+}
+platforms.addEventListener('change', updateNotes);
+updateNotes();
+
+// Keep package manager and styling choices when switching platforms.
 for (const list of document.querySelectorAll<HTMLElement>('[role="tablist"]')) {
   const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const panelId = tabs[0]?.getAttribute('aria-controls');
@@ -456,17 +467,35 @@ for (const list of document.querySelectorAll<HTMLElement>('[role="tablist"]')) {
   const state = createMorphPanel(panel);
 
   const select = (tab: HTMLButtonElement) => {
-    const tplId = tab.dataset.template;
-    const tpl = tplId ? document.getElementById(tplId) : null;
-    if (!tpl) return;
+    const target = platform();
+    const usage = panelId === 'panel-use';
+    const nitroUsage = usage && target === 'nitro';
+    list.hidden = nitroUsage;
+    if (nitroUsage) {
+      panel.setAttribute('role', 'region');
+      panel.setAttribute('aria-label', 'NitroUI example');
+      panel.removeAttribute('aria-labelledby');
+      morphTo(state, template('tpl-nitro'));
+      return;
+    }
+    panel.setAttribute('role', 'tabpanel');
+    panel.removeAttribute('aria-label');
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on ? 0 : -1;
     }
     panel.setAttribute('aria-labelledby', tab.id);
-    morphTo(state, tpl.innerHTML.trim());
+    const id = tab.dataset.template!;
+    let html = template(id);
+    if (!usage && target === 'web') html += template('tpl-web');
+    if (!usage && target === 'nitro') html = template(id.replace('tpl-', 'tpl-nitro-'));
+    morphTo(state, html.trim());
   };
+
+  const refresh = () => select(tabs.find(t => t.getAttribute('aria-selected') === 'true')!);
+  platforms.addEventListener('change', refresh);
+  refresh();
 
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => select(t));
